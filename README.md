@@ -10,6 +10,18 @@ Source code: https://github.com/ibrahimkhalilullah0007/task-project-board
 
 Twenty sample tasks sit in four stages named Backlog, In Progress, Review and Done. Each card carries a priority, colour coded labels, an assignee with an initials avatar, a project name, a due date, a progress bar and a short note. Work moves between stages with drag and drop, or with move buttons for touch and keyboard use. Every change is saved in the browser.
 
+## Customer journey
+
+For a small team or freelancer who wants planned, moving, review and done work visible in one place, starting from sample tasks.
+
+1. See the whole board: Check completion, overdue work and workload by person, then search or filter by project, person, priority or label.
+2. Add a task: Give it a title, project, stage, priority, owner, due date, progress and labels. The title and project are checked before saving.
+3. Move work forward: Drag a card between Backlog, In Progress, Review and Done, or use the move buttons on touch and keyboard.
+4. Edit as plans change: Open any card to update its details, or delete it with a confirmation step so nothing vanishes by accident.
+5. Pick up where you left off: Changes save in this browser through a refresh, and Restore sample board brings back the original sample tasks.
+
+The interface adds a sticky stage jump bar with live counts and an add action, offers undo after a task is deleted, and explains the title and project fields in the task form while clearing the form error as soon as the field is corrected.
+
 ## Key features
 
 1. A statistics header computed live from the board: completion percentage with a progress bar, total tasks, work in progress, work in review, open high priority work, overdue work and work due in the next seven days.
@@ -59,7 +71,7 @@ Honest limitations: people, projects and tasks are sample data in one browser, s
 
 ## Tests
 
-Run `npm test` to run the Vitest unit tests. Eighteen tests cover overdue and due today rules, board statistics, workload counting, stage transitions in both directions, progress normalising, id allocation, combined filtering, label search and column sorting.
+Run `npm test` to run the Vitest unit tests. Nineteen tests cover overdue and due today rules, board statistics, workload counting, stage transitions in both directions, progress normalising, id allocation, combined filtering, label search, column sorting, and that the How it works customer journey section renders with every step.
 
 ## Sample data note
 

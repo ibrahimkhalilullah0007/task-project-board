@@ -78,6 +78,53 @@ function Avatar({ name, size = "normal" }: { name: string; size?: "normal" | "sm
   );
 }
 
+const journeySteps = [
+  {
+    title: "See the whole board",
+    text: "Check completion, overdue work and workload by person, then search or filter by project, person, priority or label.",
+  },
+  {
+    title: "Add a task",
+    text: "Give it a title, project, stage, priority, owner, due date, progress and labels. The title and project are checked before saving.",
+  },
+  {
+    title: "Move work forward",
+    text: "Drag a card between Backlog, In Progress, Review and Done, or use the move buttons on touch and keyboard.",
+  },
+  {
+    title: "Edit as plans change",
+    text: "Open any card to update its details, or delete it with a confirmation step so nothing vanishes by accident.",
+  },
+  {
+    title: "Pick up where you left off",
+    text: "Changes save in this browser through a refresh, and Restore sample board brings back the original sample tasks.",
+  },
+];
+
+function JourneySection() {
+  return (
+    <section className="journey" aria-labelledby="journeyTitle">
+      <p className="eyebrow">Customer journey</p>
+      <h2 id="journeyTitle">How it works</h2>
+      <p className="journeyWho">
+        For a small team or freelancer who wants planned, moving, review and done work visible in one place, starting
+        from sample tasks.
+      </p>
+      <ol className="journeySteps">
+        {journeySteps.map((step, index) => (
+          <li key={step.title}>
+            <span className="journeyNumber" aria-hidden="true">
+              {index + 1}
+            </span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 const emptyForm = {
   title: "",
   project: "Sample project",
@@ -107,6 +154,7 @@ export default function App() {
   const [dropStage, setDropStage] = useState<Stage | null>(null);
   const [notice, setNotice] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ task: Task; index: number } | null>(null);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
@@ -218,9 +266,21 @@ export default function App() {
   }
 
   function deleteTask(task: Task) {
+    setLastDeleted({ task, index: tasks.findIndex((item) => item.id === task.id) });
     setTasks((current) => current.filter((item) => item.id !== task.id));
     setConfirmDeleteId(null);
     setNotice("Task deleted: " + task.title);
+  }
+
+  function undoDelete() {
+    if (!lastDeleted) return;
+    setTasks((current) => {
+      const next = [...current];
+      next.splice(Math.min(Math.max(lastDeleted.index, 0), next.length), 0, lastDeleted.task);
+      return next;
+    });
+    setNotice("Task restored: " + lastDeleted.task.title);
+    setLastDeleted(null);
   }
 
   function moveTask(taskId: number, stage: Stage) {
@@ -239,6 +299,8 @@ export default function App() {
   }
 
   function resetSample() {
+    setLastDeleted(null);
+    setConfirmDeleteId(null);
     setTasks(SAMPLE_TASKS);
     clearFilters();
     setNotice("Sample board restored with twenty sample tasks.");
@@ -324,6 +386,24 @@ export default function App() {
           {notice}
         </div>
       )}
+
+      {lastDeleted && (
+        <div className="undoBar" role="status">
+          <span>
+            Deleted <strong>{lastDeleted.task.title}</strong>. You can bring it back.
+          </span>
+          <span className="undoActions">
+            <button className="primaryButton small" onClick={undoDelete}>
+              Undo delete
+            </button>
+            <button className="ghostButton small" onClick={() => setLastDeleted(null)}>
+              Dismiss
+            </button>
+          </span>
+        </div>
+      )}
+
+      <JourneySection />
 
       <section className="workload" aria-label="Workload by person">
         <h2>Workload by person</h2>
@@ -423,6 +503,18 @@ export default function App() {
         </span>
       </div>
 
+      <nav className="stageNav" aria-label="Jump to a stage">
+        <span>Jump to</span>
+        {STAGES.map((stage) => (
+          <a key={stage} href={"#stage" + stage.replace(" ", "")}>
+            {stage} <strong>{tasksForStage(stage).length}</strong>
+          </a>
+        ))}
+        <button className="primaryButton small stageNavAdd" onClick={() => openAdd("Backlog")}>
+          Add a task
+        </button>
+      </nav>
+
       <main className="board" aria-label="Task board">
         {STAGES.map((stage) => {
           const columnTasks = tasksForStage(stage);
@@ -430,6 +522,7 @@ export default function App() {
           return (
             <section
               key={stage}
+              id={"stage" + stage.replace(" ", "")}
               className={"column stage" + stage.replace(" ", "") + (dropStage === stage ? " dropTarget" : "")}
               onDragOver={(event) => {
                 event.preventDefault();
@@ -602,19 +695,34 @@ export default function App() {
               <span>Task title</span>
               <input
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, title: e.target.value });
+                  if (formError) setFormError("");
+                }}
                 placeholder="What needs doing, in plain words"
+                autoFocus
+                aria-describedby="taskTitleHelp"
               />
+              <small className="helperText" id="taskTitleHelp">
+                Start with a verb, like Write, Call or Publish, so the next step is obvious.
+              </small>
             </label>
             <div className="formGrid">
               <label>
                 <span>Project</span>
                 <input
                   value={form.project}
-                  onChange={(e) => setForm({ ...form, project: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, project: e.target.value });
+                    if (formError) setFormError("");
+                  }}
                   placeholder="Sample project"
                   list="projectOptions"
+                  aria-describedby="taskProjectHelp"
                 />
+                <small className="helperText" id="taskProjectHelp">
+                  Pick an existing project or type a new sample project name.
+                </small>
                 <datalist id="projectOptions">
                   {projects.map((project) => (
                     <option key={project} value={project} />
@@ -698,7 +806,11 @@ export default function App() {
                 rows={3}
               />
             </label>
-            {formError && <p className="error">{formError}</p>}
+            {formError && (
+              <p className="error" role="alert">
+                {formError}
+              </p>
+            )}
             <div className="formActions">
               <button type="submit" className="primaryButton">
                 {editingId === null ? "Add task" : "Save changes"}
